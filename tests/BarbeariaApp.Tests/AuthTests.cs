@@ -19,6 +19,7 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>
 {
     // Valores gerados a cada execução: nada de senha fixa no repositório.
     public readonly string SenhaAdmin = "t1-" + Guid.NewGuid().ToString("N");
+    public readonly string ChaveJwt = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
     private readonly SqliteConnection _conexao = new("DataSource=:memory:");
 
     // Segunda-feira, 07/12/2026, meio-dia em Teresina.
@@ -29,10 +30,12 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>
         _conexao.Open();
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Padrao", "Host=nao-usado");
-        builder.UseSetting("Jwt:Chave", Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"));
+        builder.UseSetting("Jwt:Chave", ChaveJwt);
         builder.UseSetting("Admin:Email", "admin@teste.local");
         builder.UseSetting("Admin:Senha", SenhaAdmin);
         builder.UseSetting("Admin:EmailGoogle", "dono@teste.local");
+        builder.UseSetting("Limites:EntradaPorMinuto", "10000");
+        builder.UseSetting("Limites:EscritaPorMinuto", "10000");
         builder.ConfigureTestServices(s =>
         {
             s.RemoveAll(typeof(DbContextOptions<AppDbContext>));
@@ -200,6 +203,81 @@ public sealed class AuthTests : IDisposable
         var comSenha = await _http.PostAsJsonAsync("/api/auth/login", new { email = "ana@teste.local", senha = _senha });
 
         Assert.Equal(HttpStatusCode.Unauthorized, comSenha.StatusCode);
+    }
+
+    [Fact]
+    public async Task Quem_criou_conta_com_o_email_do_dono_perde_o_acesso_quando_ele_entra_pelo_google()
+    {
+        var invasor = (await (await _http.PostAsJsonAsync("/api/auth/registrar", Cadastro("dono@teste.local")))
+            .Content.ReadFromJsonAsync<SessaoDto>())!;
+        Assert.Equal(HttpStatusCode.OK, await Get("/api/auth/eu", invasor.Token));
+
+        var dono = (await (await Google("ok:dono@teste.local")).Content.ReadFromJsonAsync<SessaoDto>())!;
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await Get("/api/auth/eu", invasor.Token));
+        Assert.Equal(HttpStatusCode.Unauthorized, await Get("/api/admin/acesso", invasor.Token));
+        Assert.Equal(HttpStatusCode.OK, await Get("/api/admin/acesso", dono.Token));
+    }
+
+    [Fact]
+    public async Task Sair_invalida_o_token_em_todos_os_aparelhos()
+    {
+        await _http.PostAsJsonAsync("/api/auth/registrar", Cadastro());
+        var celular = await Entrar("ana@teste.local", _senha);
+        var computador = await Entrar("ana@teste.local", _senha);
+
+        var sair = new HttpRequestMessage(HttpMethod.Post, "/api/auth/sair");
+        sair.Headers.Authorization = new AuthenticationHeaderValue("Bearer", celular.Token);
+        Assert.Equal(HttpStatusCode.NoContent, (await _http.SendAsync(sair)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await Get("/api/auth/eu", celular.Token));
+        Assert.Equal(HttpStatusCode.Unauthorized, await Get("/api/auth/eu", computador.Token));
+    }
+
+    [Fact]
+    public async Task Token_sem_carimbo_ou_com_papel_inventado_nao_vale()
+    {
+        // Um token assinado corretamente, mas sem o carimbo da conta (como os emitidos antes desta versão).
+        var chave = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(_api.ChaveJwt));
+        var falso = new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler().CreateToken(new Microsoft.IdentityModel.Tokens.SecurityTokenDescriptor
+        {
+            Issuer = "BarbeariaApp", Audience = "BarbeariaApp", Expires = DateTime.UtcNow.AddHours(1),
+            Subject = new System.Security.Claims.ClaimsIdentity([new("sub", Guid.NewGuid().ToString()), new("role", "Admin")]),
+            SigningCredentials = new(chave, Microsoft.IdentityModel.Tokens.SecurityAlgorithms.HmacSha256)
+        });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await Get("/api/admin/acesso", falso));
+    }
+
+    [Fact]
+    public async Task Senha_gigante_e_recusada_antes_de_ser_processada()
+    {
+        var r = await _http.PostAsJsonAsync("/api/auth/login", new { email = "ana@teste.local", senha = new string('x', 5000) });
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+    }
+
+    [Fact]
+    public async Task Cabecalhos_de_seguranca_estao_presentes()
+    {
+        var api = await _http.GetAsync("/api/servicos");
+        var swagger = await _http.GetAsync("/swagger/v1/swagger.json");
+
+        Assert.Contains("frame-ancestors 'none'", api.Headers.GetValues("Content-Security-Policy").Single());
+        Assert.Equal("nosniff", api.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.False(swagger.Headers.Contains("Content-Security-Policy"));
+    }
+
+    [Fact]
+    public async Task Muitas_tentativas_de_login_seguidas_sao_barradas()
+    {
+        using var limitada = _api.WithWebHostBuilder(b => b.UseSetting("Limites:EntradaPorMinuto", "3"));
+        var http = limitada.CreateClient();
+        var codigos = new List<HttpStatusCode>();
+        for (var i = 0; i < 4; i++)
+            codigos.Add((await http.PostAsJsonAsync("/api/auth/login", new { email = "x@teste.local", senha = "errada-123" })).StatusCode);
+
+        Assert.Equal([HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.TooManyRequests], codigos);
     }
 
     [Fact]

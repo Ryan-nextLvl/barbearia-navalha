@@ -13,4 +13,13 @@ public interface IContasService
     /// administradores só entram com senha (devolve null).
     /// </summary>
     Task<UsuarioDto?> EntrarComExternoAsync(string provedor, string idNoProvedor, string email, string nome);
+
+    /// <summary>
+    /// Papéis atuais da conta, ou null se ela não existe mais ou se o carimbo mudou
+    /// (a pessoa saiu de todas as sessões, trocou a senha ou a conta foi assumida pelo dono do e-mail).
+    /// </summary>
+    Task<IReadOnlyList<string>?> ConferirSessaoAsync(Guid id, string carimbo);
+
+    /// <summary>Encerra todas as sessões abertas da conta.</summary>
+    Task SairDeTodasAsync(Guid id);
 }

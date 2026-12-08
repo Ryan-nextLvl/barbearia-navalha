@@ -2,6 +2,7 @@ using BarbeariaApp.Api.Auth;
 using BarbeariaApp.Application.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace BarbeariaApp.Api.Controllers;
 
@@ -9,6 +10,7 @@ namespace BarbeariaApp.Api.Controllers;
 [Route("api/auth")]
 public class AuthController(IContasService contas, TokenService tokens, IValidadorGoogle google, GoogleOpcoes opcoesGoogle) : ControllerBase
 {
+    [EnableRateLimiting(Limites.Entrada)]
     [HttpPost("registrar")]
     public async Task<ActionResult<SessaoDto>> Registrar(RegistroDto dados)
     {
@@ -22,6 +24,7 @@ public class AuthController(IContasService contas, TokenService tokens, IValidad
         return StatusCode(201, tokens.Criar(resultado.Usuario));
     }
 
+    [EnableRateLimiting(Limites.Entrada)]
     [HttpPost("login")]
     public async Task<ActionResult<SessaoDto>> Login(LoginDto dados)
     {
@@ -34,6 +37,7 @@ public class AuthController(IContasService contas, TokenService tokens, IValidad
     [HttpGet("opcoes")]
     public OpcoesDeLogin Opcoes() => new(opcoesGoogle.ClientId);
 
+    [EnableRateLimiting(Limites.Entrada)]
     [HttpPost("google")]
     public async Task<ActionResult<SessaoDto>> Google(GoogleDto dados)
     {
@@ -45,6 +49,15 @@ public class AuthController(IContasService contas, TokenService tokens, IValidad
         return usuario is null
             ? Problem(statusCode: 401, title: "Não foi possível entrar com essa conta do Google.")
             : tokens.Criar(usuario);
+    }
+
+    /// <summary>Sai em todos os aparelhos: os tokens já emitidos para esta conta deixam de valer.</summary>
+    [Authorize]
+    [HttpPost("sair")]
+    public async Task<IActionResult> Sair()
+    {
+        await contas.SairDeTodasAsync(Guid.Parse(User.FindFirst("sub")!.Value));
+        return NoContent();
     }
 
     [Authorize]

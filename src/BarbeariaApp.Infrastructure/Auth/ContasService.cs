@@ -2,6 +2,8 @@ using BarbeariaApp.Application.Auth;
 using BarbeariaApp.Domain;
 using BarbeariaApp.Infrastructure.Dados;
 using Microsoft.AspNetCore.Identity;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Extensions.Configuration;
 
 namespace BarbeariaApp.Infrastructure.Auth;
@@ -79,6 +81,8 @@ public class ContasService(UserManager<Usuario> usuarios, IConfiguration config)
                 await usuarios.RemovePasswordAsync(usuario);
                 usuario.EmailConfirmed = true;
                 await usuarios.UpdateAsync(usuario);
+                // Derruba também os acessos já abertos por quem criou a conta com esse e-mail.
+                await usuarios.UpdateSecurityStampAsync(usuario);
             }
 
             if (!(await usuarios.AddLoginAsync(usuario, new UserLoginInfo(provedor, idNoProvedor, provedor))).Succeeded)
@@ -87,13 +91,40 @@ public class ContasService(UserManager<Usuario> usuarios, IConfiguration config)
 
         var admin = await usuarios.IsInRoleAsync(usuario, Papeis.Admin);
         if (dono && !admin)
+        {
             await usuarios.AddToRoleAsync(usuario, Papeis.Admin);
+            await usuarios.UpdateSecurityStampAsync(usuario);
+        }
         else if (!dono && admin)
             return null;
 
         return await MontarAsync(usuario);
     }
 
+    public async Task<IReadOnlyList<string>?> ConferirSessaoAsync(Guid id, string carimbo)
+    {
+        var usuario = await usuarios.FindByIdAsync(id.ToString());
+        if (usuario is null || !CryptographicOperations.FixedTimeEquals(
+                Encoding.ASCII.GetBytes(Resumir(usuario.SecurityStamp)), Encoding.ASCII.GetBytes(carimbo)))
+            return null;
+
+        return (await usuarios.GetRolesAsync(usuario)).ToList();
+    }
+
+    public async Task SairDeTodasAsync(Guid id)
+    {
+        var usuario = await usuarios.FindByIdAsync(id.ToString());
+        if (usuario is not null)
+            await usuarios.UpdateSecurityStampAsync(usuario);
+    }
+
     private async Task<UsuarioDto> MontarAsync(Usuario u) =>
-        new(u.Id, u.Nome, u.Email!, (await usuarios.GetRolesAsync(u)).ToList());
+        new(u.Id, u.Nome, u.Email!, (await usuarios.GetRolesAsync(u)).ToList())
+        {
+            Carimbo = Resumir(u.SecurityStamp)
+        };
+
+    // O token leva só um resumo do carimbo, nunca o carimbo em si.
+    private static string Resumir(string? carimbo) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(carimbo ?? "")))[..16];
 }

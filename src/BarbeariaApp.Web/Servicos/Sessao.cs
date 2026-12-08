@@ -29,7 +29,7 @@ public class Sessao(HttpClient http, IJSRuntime js)
         if (resposta.IsSuccessStatusCode)
             Usuario = await resposta.Content.ReadFromJsonAsync<UsuarioAtual>();
         else if (resposta.StatusCode == HttpStatusCode.Unauthorized)
-            await SairAsync();
+            await EsquecerAsync();
         Mudou?.Invoke();
     }
 
@@ -41,7 +41,18 @@ public class Sessao(HttpClient http, IJSRuntime js)
     public Task<string?> EntrarComGoogleAsync(string credencial) =>
         EnviarAsync("api/auth/google", new GoogleDto { Credencial = credencial });
 
+    /// <summary>Sai em todos os aparelhos: o servidor invalida os tokens desta conta.</summary>
     public async Task SairAsync()
+    {
+        if (http.DefaultRequestHeaders.Authorization is not null)
+        {
+            try { await http.PostAsync("api/auth/sair", null); }
+            catch (HttpRequestException) { }
+        }
+        await EsquecerAsync();
+    }
+
+    private async Task EsquecerAsync()
     {
         http.DefaultRequestHeaders.Authorization = null;
         Usuario = null;

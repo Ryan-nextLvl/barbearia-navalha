@@ -2,6 +2,7 @@ using BarbeariaApp.Api.Hubs;
 using BarbeariaApp.Application.Agenda;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.SignalR;
 
 namespace BarbeariaApp.Api.Controllers;
@@ -23,6 +24,7 @@ public class AgendaController(IAgendaService agenda, IHubContext<FilaHub> hub) :
     }
 
     [Authorize]
+    [EnableRateLimiting(Limites.Escrita)]
     [HttpPost("agendamentos")]
     public async Task<ActionResult<AgendamentoDto>> Agendar(NovoAgendamentoDto pedido)
     {

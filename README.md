@@ -49,6 +49,18 @@ Crie no Google Cloud um cliente OAuth do tipo "Aplicativo da Web", com `http://l
 
 Sem o Client ID o botão não aparece. O e-mail informado em `-EmailDono` entra pelo Google como administrador; os outros administradores entram só com senha.
 
+## Segurança
+
+- **Senhas e chaves** ficam fora do repositório: em `appsettings.segredos.local.json` (ignorado pelo git) no computador de desenvolvimento e em variáveis de ambiente no servidor.
+- **Login:** senhas com hash do ASP.NET Identity, bloqueio de 10 minutos após 5 erros e limite de 10 tentativas por minuto por IP (cadastro, login e Google).
+- **Sessões:** o token JWT (HS256, 8 horas) leva um resumo do carimbo de segurança da conta. "Sair" encerra a sessão em todos os aparelhos, e os papéis são conferidos no banco a cada pedido, então um administrador removido perde o acesso na hora.
+- **Google:** o token do Google é validado no servidor (assinatura, validade e Client ID). Se alguém tiver criado uma conta com o e-mail de outra pessoa, a senha e as sessões dessa conta são derrubadas quando o dono verdadeiro entra pelo Google.
+- **Permissões:** o cadastro público sempre cria um cliente; o administrador nasce da configuração do servidor. Cada cliente só vê e cancela os próprios horários, e a fila pública não mostra nomes.
+- **Navegador:** Content-Security-Policy sem scripts embutidos, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` e, fora do ambiente de desenvolvimento, HTTPS obrigatório com HSTS.
+- **Banco:** a regra de não sobrepor horários também é uma restrição no PostgreSQL, e as consultas usam parâmetros (Entity Framework).
+
+**Limites conhecidos:** o cadastro por e-mail não confirma o endereço, e a resposta de e-mail já cadastrado permite saber se um e-mail tem conta (mitigado pelo limite de tentativas). O Swagger é público de propósito. Em produção, use um usuário próprio no PostgreSQL, sem poderes de administrador, e configure `ForwardedHeaders` se houver proxy na frente, para o limite por IP funcionar.
+
 ## Testes
 
 ```powershell

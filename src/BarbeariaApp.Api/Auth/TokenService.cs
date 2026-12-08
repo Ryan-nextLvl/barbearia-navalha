@@ -14,7 +14,8 @@ public class TokenService(JwtOpcoes opcoes)
         {
             new(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
             new(JwtRegisteredClaimNames.Name, usuario.Nome),
-            new(JwtRegisteredClaimNames.Email, usuario.Email)
+            new(JwtRegisteredClaimNames.Email, usuario.Email),
+            new("carimbo", usuario.Carimbo)
         };
         claims.AddRange(usuario.Papeis.Select(p => new Claim("role", p)));
 

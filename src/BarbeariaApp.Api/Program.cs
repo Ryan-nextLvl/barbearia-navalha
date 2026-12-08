@@ -1,3 +1,4 @@
+using BarbeariaApp.Api;
 using BarbeariaApp.Api.Auth;
 using BarbeariaApp.Api.Hubs;
 using BarbeariaApp.Infrastructure;
@@ -7,10 +8,17 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
+// Nenhum pedido legítimo passa de alguns KB; corta abusos antes de chegarem ao código.
+builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 100 * 1024);
 
 // Segredos desta máquina, gravados pelo configurar.ps1. O arquivo fica fora do git.
+// Variáveis de ambiente e linha de comando continuam valendo por cima dele.
 if (builder.Environment.IsDevelopment())
+{
     builder.Configuration.AddJsonFile("appsettings.segredos.local.json", optional: true);
+    builder.Configuration.AddEnvironmentVariables();
+    builder.Configuration.AddCommandLine(args);
+}
 
 var conexao = builder.Configuration.GetConnectionString("Padrao")
     ?? throw new InvalidOperationException(
@@ -27,6 +35,7 @@ builder.Services.AddSingleton<IValidadorGoogle, ValidadorGoogle>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddSignalR();
+builder.Services.AddLimites(builder.Configuration);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o =>
@@ -39,8 +48,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = jwt.Chave,
             ClockSkew = TimeSpan.FromMinutes(1),
             NameClaimType = "name",
-            RoleClaimType = "role"
+            RoleClaimType = "role",
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256]
         };
+        o.Events = new JwtBearerEvents { OnTokenValidated = Sessoes.ConferirAsync };
     });
 builder.Services.AddAuthorization();
 
@@ -66,10 +77,17 @@ var app = builder.Build();
 await DadosIniciais.PrepararAsync(app.Services, app.Configuration);
 
 app.UseExceptionHandler();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+app.UseCabecalhosDeSeguranca();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 app.MapHub<FilaHub>(FilaHub.Rota);
 
