@@ -92,3 +92,5 @@ footer{margin-top:28px;color:var(--fraco);font-size:13px}
 .tag.Concluido{background:#34444f}
 .botao:disabled{opacity:.5;cursor:default}
 @media(min-width:900px){.painel{grid-template-columns:1.25fr 1fr}.inteiro{grid-column:1/-1}}
+.ou{margin:18px 0 12px;text-align:center;color:var(--fraco)}
+.google{display:flex;justify-content:center;min-height:44px}

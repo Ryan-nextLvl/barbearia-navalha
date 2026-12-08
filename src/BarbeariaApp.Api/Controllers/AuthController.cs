@@ -7,7 +7,7 @@ namespace BarbeariaApp.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(IContasService contas, TokenService tokens) : ControllerBase
+public class AuthController(IContasService contas, TokenService tokens, IValidadorGoogle google, GoogleOpcoes opcoesGoogle) : ControllerBase
 {
     [HttpPost("registrar")]
     public async Task<ActionResult<SessaoDto>> Registrar(RegistroDto dados)
@@ -28,6 +28,22 @@ public class AuthController(IContasService contas, TokenService tokens) : Contro
         var usuario = await contas.ValidarLoginAsync(dados);
         return usuario is null
             ? Problem(statusCode: 401, title: "E-mail ou senha inválidos.")
+            : tokens.Criar(usuario);
+    }
+
+    [HttpGet("opcoes")]
+    public OpcoesDeLogin Opcoes() => new(opcoesGoogle.ClientId);
+
+    [HttpPost("google")]
+    public async Task<ActionResult<SessaoDto>> Google(GoogleDto dados)
+    {
+        var conta = await google.ValidarAsync(dados.Credencial);
+        var usuario = conta is null
+            ? null
+            : await contas.EntrarComExternoAsync("Google", conta.Id, conta.Email, conta.Nome);
+
+        return usuario is null
+            ? Problem(statusCode: 401, title: "Não foi possível entrar com essa conta do Google.")
             : tokens.Criar(usuario);
     }
 

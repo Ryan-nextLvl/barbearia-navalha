@@ -1,0 +1,52 @@
+@implements IDisposable
+@inject HttpClient Http
+@inject IJSRuntime Js
+@inject Sessao Sessao
+@inject NavigationManager Nav
+
+@if (clientId is not null)
+{
+    <p class="ou">ou</p>
+    <div @ref="alvo" class="google"></div>
+    @if (erro is not null)
+    {
+        <p class="erro" role="alert">@erro</p>
+    }
+}
+
+@code {
+    private string? clientId, erro;
+    private ElementReference alvo;
+    private bool desenhado;
+    private DotNetObjectReference<BotaoGoogle>? eu;
+
+    protected override async Task OnInitializedAsync() =>
+        clientId = (await Http.GetFromJsonAsync<OpcoesDeLogin>("api/auth/opcoes"))?.GoogleClientId;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (clientId is null || desenhado) return;
+        desenhado = true;
+        eu = DotNetObjectReference.Create(this);
+        try
+        {
+            var modulo = await Js.InvokeAsync<IJSObjectReference>("import", "./js/google.js");
+            await modulo.InvokeVoidAsync("desenhar", alvo, clientId, eu);
+        }
+        catch (JSException)
+        {
+            erro = "O botão do Google não carregou. Use e-mail e senha.";
+            StateHasChanged();
+        }
+    }
+
+    [JSInvokable]
+    public async Task Receber(string credencial)
+    {
+        erro = await Sessao.EntrarComGoogleAsync(credencial);
+        if (erro is null) Nav.NavigateTo(Sessao.Admin ? "painel" : "");
+        else StateHasChanged();
+    }
+
+    public void Dispose() => eu?.Dispose();
+}

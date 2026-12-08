@@ -38,6 +38,9 @@ public class Sessao(HttpClient http, IJSRuntime js)
 
     public Task<string?> CadastrarAsync(RegistroDto dados) => EnviarAsync("api/auth/registrar", dados);
 
+    public Task<string?> EntrarComGoogleAsync(string credencial) =>
+        EnviarAsync("api/auth/google", new GoogleDto { Credencial = credencial });
+
     public async Task SairAsync()
     {
         http.DefaultRequestHeaders.Authorization = null;

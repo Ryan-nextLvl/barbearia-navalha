@@ -34,6 +34,14 @@ public class LoginDto
     public string Senha { get; set; } = "";
 }
 
+public class GoogleDto
+{
+    [Required]
+    public string Credencial { get; set; } = "";
+}
+
+public record OpcoesDeLogin(string? GoogleClientId);
+
 public record UsuarioDto(Guid Id, string Nome, string Email, IReadOnlyList<string> Papeis);
 
 public record SessaoDto(string Token, DateTime ExpiraEm, UsuarioDto Usuario);

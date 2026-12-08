@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using BarbeariaApp.Api.Auth;
 using BarbeariaApp.Application.Auth;
 using BarbeariaApp.Infrastructure.Dados;
 using Microsoft.AspNetCore.Hosting;
@@ -31,12 +32,14 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>
         builder.UseSetting("Jwt:Chave", Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"));
         builder.UseSetting("Admin:Email", "admin@teste.local");
         builder.UseSetting("Admin:Senha", SenhaAdmin);
+        builder.UseSetting("Admin:EmailGoogle", "dono@teste.local");
         builder.ConfigureTestServices(s =>
         {
             s.RemoveAll(typeof(DbContextOptions<AppDbContext>));
             s.RemoveAll(typeof(IDbContextOptionsConfiguration<AppDbContext>));
             s.AddDbContext<AppDbContext>(o => o.UseSqlite(_conexao));
             s.AddSingleton<TimeProvider>(Relogio);
+            s.AddSingleton<IValidadorGoogle, GoogleFalso>();
         });
     }
 
@@ -45,6 +48,13 @@ public sealed class ApiDeTeste : WebApplicationFactory<Program>
         base.Dispose(disposing);
         _conexao.Dispose();
     }
+}
+
+/// <summary>No teste, a credencial "ok:email" vale como uma conta do Google verificada.</summary>
+public sealed class GoogleFalso : IValidadorGoogle
+{
+    public Task<ContaGoogle?> ValidarAsync(string credencial) => Task.FromResult(
+        credencial.StartsWith("ok:") ? new ContaGoogle("g-" + credencial[3..], credencial[3..], "Pessoa Google") : null);
 }
 
 public sealed class RelogioParado(DateTimeOffset agora) : TimeProvider
@@ -149,6 +159,47 @@ public sealed class AuthTests : IDisposable
         var certa = await _http.PostAsJsonAsync("/api/auth/login", new { email = "ana@teste.local", senha = _senha });
 
         Assert.Equal(HttpStatusCode.Unauthorized, certa.StatusCode);
+    }
+
+    private Task<HttpResponseMessage> Google(string credencial) =>
+        _http.PostAsJsonAsync("/api/auth/google", new { credencial });
+
+    [Fact]
+    public async Task Google_cria_cliente_e_reaproveita_a_conta()
+    {
+        var primeira = await (await Google("ok:gil@teste.local")).Content.ReadFromJsonAsync<SessaoDto>();
+        var segunda = await (await Google("ok:gil@teste.local")).Content.ReadFromJsonAsync<SessaoDto>();
+
+        Assert.Equal(["Cliente"], primeira!.Usuario.Papeis);
+        Assert.Equal(primeira.Usuario.Id, segunda!.Usuario.Id);
+    }
+
+    [Fact]
+    public async Task Google_invalido_ou_com_email_de_admin_nao_entra()
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Google("falso")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Google("ok:admin@teste.local")).StatusCode);
+    }
+
+    [Fact]
+    public async Task O_email_do_dono_entra_pelo_google_como_administrador()
+    {
+        var primeira = await (await Google("ok:dono@teste.local")).Content.ReadFromJsonAsync<SessaoDto>();
+        var segunda = await (await Google("ok:dono@teste.local")).Content.ReadFromJsonAsync<SessaoDto>();
+
+        Assert.Contains("Admin", primeira!.Usuario.Papeis);
+        Assert.Equal(HttpStatusCode.OK, await Get("/api/admin/acesso", segunda!.Token));
+    }
+
+    [Fact]
+    public async Task Google_apaga_a_senha_criada_antes_com_o_mesmo_email()
+    {
+        await _http.PostAsJsonAsync("/api/auth/registrar", Cadastro());
+
+        Assert.Equal(HttpStatusCode.OK, (await Google("ok:ana@teste.local")).StatusCode);
+        var comSenha = await _http.PostAsJsonAsync("/api/auth/login", new { email = "ana@teste.local", senha = _senha });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, comSenha.StatusCode);
     }
 
     [Fact]

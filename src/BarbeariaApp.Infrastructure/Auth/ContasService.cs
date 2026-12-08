@@ -2,10 +2,11 @@ using BarbeariaApp.Application.Auth;
 using BarbeariaApp.Domain;
 using BarbeariaApp.Infrastructure.Dados;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 
 namespace BarbeariaApp.Infrastructure.Auth;
 
-public class ContasService(UserManager<Usuario> usuarios) : IContasService
+public class ContasService(UserManager<Usuario> usuarios, IConfiguration config) : IContasService
 {
     public async Task<ResultadoRegistro> RegistrarClienteAsync(RegistroDto dados)
     {
@@ -43,6 +44,53 @@ public class ContasService(UserManager<Usuario> usuarios) : IContasService
         }
 
         await usuarios.ResetAccessFailedCountAsync(usuario);
+        return await MontarAsync(usuario);
+    }
+
+    public async Task<UsuarioDto?> EntrarComExternoAsync(string provedor, string idNoProvedor, string email, string nome)
+    {
+        // Só o e-mail escolhido na configuração do servidor vira administrador pelo Google.
+        var dono = string.Equals(email, config["Admin:EmailGoogle"], StringComparison.OrdinalIgnoreCase);
+        var usuario = await usuarios.FindByLoginAsync(provedor, idNoProvedor);
+        if (usuario is null)
+        {
+            usuario = await usuarios.FindByEmailAsync(email);
+            if (usuario is null)
+            {
+                usuario = new Usuario
+                {
+                    UserName = email,
+                    Email = email,
+                    EmailConfirmed = true,
+                    Nome = nome.Length > 100 ? nome[..100] : nome
+                };
+                if (!(await usuarios.CreateAsync(usuario)).Succeeded)
+                    return null;
+                await usuarios.AddToRoleAsync(usuario, Papeis.Cliente);
+            }
+            else if (!dono && await usuarios.IsInRoleAsync(usuario, Papeis.Admin))
+            {
+                return null;
+            }
+            else if (!usuario.EmailConfirmed)
+            {
+                // O cadastro por senha não prova a posse do e-mail; o Google prova.
+                // A senha antiga é apagada para ninguém que a criou antes continuar com acesso.
+                await usuarios.RemovePasswordAsync(usuario);
+                usuario.EmailConfirmed = true;
+                await usuarios.UpdateAsync(usuario);
+            }
+
+            if (!(await usuarios.AddLoginAsync(usuario, new UserLoginInfo(provedor, idNoProvedor, provedor))).Succeeded)
+                return null;
+        }
+
+        var admin = await usuarios.IsInRoleAsync(usuario, Papeis.Admin);
+        if (dono && !admin)
+            await usuarios.AddToRoleAsync(usuario, Papeis.Admin);
+        else if (!dono && admin)
+            return null;
+
         return await MontarAsync(usuario);
     }
 

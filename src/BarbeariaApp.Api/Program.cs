@@ -8,6 +8,10 @@ using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Segredos desta máquina, gravados pelo configurar.ps1. O arquivo fica fora do git.
+if (builder.Environment.IsDevelopment())
+    builder.Configuration.AddJsonFile("appsettings.segredos.local.json", optional: true);
+
 var conexao = builder.Configuration.GetConnectionString("Padrao")
     ?? throw new InvalidOperationException(
         "Defina ConnectionStrings:Padrao (dotnet user-secrets ou variável ConnectionStrings__Padrao).");
@@ -16,6 +20,10 @@ var jwt = JwtOpcoes.Ler(builder.Configuration);
 builder.Services.AddInfraestrutura(conexao);
 builder.Services.AddSingleton(jwt);
 builder.Services.AddSingleton<TokenService>();
+// O Client ID é público; sem ele o botão do Google simplesmente não aparece.
+var googleId = builder.Configuration["Google:ClientId"];
+builder.Services.AddSingleton(new GoogleOpcoes(string.IsNullOrWhiteSpace(googleId) ? null : googleId));
+builder.Services.AddSingleton<IValidadorGoogle, ValidadorGoogle>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddSignalR();

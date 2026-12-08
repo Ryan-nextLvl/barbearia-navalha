@@ -27,17 +27,27 @@ Cinco senhas erradas seguidas bloqueiam a conta por 10 minutos.
 
 ## Como rodar
 
-Precisa do SDK do .NET 10 e de um PostgreSQL. Segredos ficam fora do repositório:
+Precisa do SDK do .NET 10 e de um PostgreSQL. O script pede a senha do banco, gera as chaves e grava tudo em um arquivo que fica fora do git:
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:Padrao" "Host=localhost;Database=barbearia;Username=SEU_USUARIO;Password=SUA_SENHA" --project src/BarbeariaApp.Api
-dotnet user-secrets set "Jwt:Chave" "uma-chave-aleatoria-com-32-caracteres-ou-mais" --project src/BarbeariaApp.Api
-dotnet user-secrets set "Admin:Email" "admin@exemplo.com" --project src/BarbeariaApp.Api
-dotnet user-secrets set "Admin:Senha" "uma-senha-forte-1" --project src/BarbeariaApp.Api
+./configurar.ps1
+```
+
+```powershell
 dotnet run --project src/BarbeariaApp.Api
 ```
 
 As tabelas são criadas na primeira execução. O site (Blazor, com entrar e cadastrar) fica em `http://localhost:5223` e a documentação interativa em `http://localhost:5223/swagger`.
+
+## Entrar com Google (opcional)
+
+Crie no Google Cloud um cliente OAuth do tipo "Aplicativo da Web", com `http://localhost` e `http://localhost:5223` em "Origens JavaScript autorizadas", e informe o Client ID:
+
+```powershell
+./configurar.ps1 -GoogleClientId "SEU_ID.apps.googleusercontent.com" -EmailDono "dono@exemplo.com"
+```
+
+Sem o Client ID o botão não aparece. O e-mail informado em `-EmailDono` entra pelo Google como administrador; os outros administradores entram só com senha.
 
 ## Testes
 

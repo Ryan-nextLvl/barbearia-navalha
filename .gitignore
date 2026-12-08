@@ -5,3 +5,4 @@ obj/
 .claude/
 appsettings.*.local.json
 *.db
+redefinir-senha-postgres.ps1
