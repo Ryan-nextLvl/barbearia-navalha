@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navalha &amp; Cia — mapa do projeto</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--fundo:#eef1f0;--tinta:#14212b;--marca:#c01f2f;--azul:#1f4e8c;--branco:#fff;--suave:#dde4e2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fundo);color:var(--tinta);font:17px/1.5 Barlow,system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 20px 80px}
+h1,h2{font-family:'Barlow Condensed',Impact,sans-serif;line-height:1}
+h1{font-size:clamp(44px,9vw,84px)}
+h2{font-size:38px;margin:64px 0 20px}
+a{color:var(--azul);font-weight:600}
+.fases{list-style:none;counter-reset:f -1}
+.fases li{counter-increment:f;display:grid;grid-template-columns:64px 1fr;gap:16px;position:relative;padding-bottom:10px}
+.fases li::before{content:counter(f);font:700 28px/52px 'Barlow Condensed',Impact,sans-serif;text-align:center;height:52px;background:var(--tinta);color:var(--branco);border-radius:50%;width:52px;margin-left:6px;z-index:1}
+.fases li:not(:last-child)::after{content:"";position:absolute;left:30px;top:50px;bottom:0;width:4px;background:var(--suave)}
+.fases div{background:var(--branco);padding:12px 16px;border-radius:8px}
+.fases b{display:block;font-size:19px}
+.camadas{display:grid;gap:8px;justify-items:center;text-align:center}
+.cx{background:var(--branco);border-radius:8px;padding:14px 20px;width:min(100%,360px)}
+.cx b{display:block;font-size:20px}
+.cx.nucleo{background:var(--tinta);color:var(--branco)}
+.seta{font-weight:600;color:var(--azul)}
+.fluxo{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.st{padding:10px 18px;border-radius:99px;background:var(--branco);font-weight:600}
+.st.fim{background:var(--azul);color:#fff}.st.ruim{background:var(--marca);color:#fff}
+.nota{margin-top:14px;max-width:60ch}
+</style>
+</head>
+<body>
+<main>
+<h1>Navalha &amp; Cia, do zero ao ar</h1>
+<p class="nota">Agendamento e fila para barbearia em C#/.NET. <a href="index.html">Ver as telas do protótipo</a>.</p>
+
+<h2>As fases, em ordem</h2>
+<ol class="fases">
+<li><div><b>Setup</b>Solução, projetos, PostgreSQL no Docker, Swagger e GitHub Actions.</div></li>
+<li><div><b>Domínio e banco</b>Entidades, DbContext, migrations e dados de exemplo.</div></li>
+<li><div><b>Vitrine</b>Cadastro de serviços e barbeiros.</div></li>
+<li><div><b>Agendamento</b>Horários livres, sem conflito e dentro do expediente, com testes.</div></li>
+<li><div><b>Autenticação</b>Login com papéis de cliente e administrador.</div></li>
+<li><div><b>Cancelamento</b>Prazo mínimo e liberação do horário, com testes.</div></li>
+<li><div><b>Fila ao vivo</b>SignalR, encaixe, tolerância de atraso e tempo estimado.</div></li>
+<li><div><b>Painel do administrador</b>Resumo do dia e "Chamar próximo".</div></li>
+<li><div><b>Frontend</b>Vitrine, horários, fila e painel.</div></li>
+<li><div><b>Notificação</b>Aviso no navegador quando a vez estiver perto.</div></li>
+<li><div><b>Deploy</b>Projeto no ar, README e GIF.</div></li>
+</ol>
+
+<h2>Como o código se divide</h2>
+<div class="camadas">
+  <div class="cx"><b>Web</b>Telas em Blazor</div>
+  <div class="seta">chama por HTTP e SignalR ↓</div>
+  <div class="cx"><b>Api</b>Controllers e hub da fila</div>
+  <div class="seta">usa ↓</div>
+  <div class="cx"><b>Application</b>Serviços, DTOs e validações</div>
+  <div class="seta">usa ↓</div>
+  <div class="cx nucleo"><b>Domain</b>Entidades e regras. Não depende de ninguém.</div>
+  <div class="seta">↑ também usado por</div>
+  <div class="cx"><b>Infrastructure</b>Banco e push. Implementa as interfaces da Application.</div>
+</div>
+
+<h2>A vida de um agendamento</h2>
+<div class="fluxo">
+  <span class="st">Agendado</span>→<span class="st">Na fila</span>→<span class="st">Em atendimento</span>→<span class="st fim">Concluído</span>
+</div>
+<p class="nota">Antes do atendimento ele pode sair do caminho:</p>
+<div class="fluxo nota"><span class="st ruim">Cancelado</span><span class="st ruim">Falta</span></div>
+</main>
+</body>
+</html>

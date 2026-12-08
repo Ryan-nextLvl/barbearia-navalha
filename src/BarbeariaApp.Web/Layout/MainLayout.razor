@@ -1,0 +1,48 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject Sessao Sessao
+@inject NavigationManager Nav
+
+<header>
+    <a class="marca" href="">Navalha &amp; Cia</a>
+    @if (Sessao.Usuario is null)
+    {
+        <a class="botao discreto" href="entrar">Entrar</a>
+    }
+    else
+    {
+        <button class="botao discreto" @onclick="Sair">Sair</button>
+    }
+</header>
+<nav>
+    <NavLink href="" Match="NavLinkMatch.All">Serviços</NavLink>
+    @if (Sessao.Usuario is not null)
+    {
+        <NavLink href="fila">Fila</NavLink>
+        <NavLink href="meus">Meus horários</NavLink>
+    }
+    @if (Sessao.Admin)
+    {
+        <NavLink href="painel">Painel</NavLink>
+    }
+</nav>
+<div class="poste"></div>
+@Body
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Sessao.Mudou += Atualizar;
+        await Sessao.CarregarAsync();
+    }
+
+    private void Atualizar() => StateHasChanged();
+
+    private async Task Sair()
+    {
+        await Sessao.SairAsync();
+        Nav.NavigateTo("entrar");
+    }
+
+    public void Dispose() => Sessao.Mudou -= Atualizar;
+}

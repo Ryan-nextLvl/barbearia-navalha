@@ -1,0 +1,51 @@
+@page "/cadastro"
+@inject Sessao Sessao
+@inject NavigationManager Nav
+
+<PageTitle>Criar conta | Navalha &amp; Cia</PageTitle>
+
+<main class="tela">
+    <div class="foto"></div>
+    <section class="quadro">
+        <h1>Criar conta</h1>
+        <EditForm Model="dados" OnValidSubmit="Enviar" FormName="cadastro" novalidate>
+            <DataAnnotationsValidator />
+            <label>Nome
+                <InputText @bind-Value="dados.Nome" autocomplete="name" />
+            </label>
+            <ValidationMessage For="() => dados.Nome" />
+            <label>Telefone com DDD
+                <InputText @bind-Value="dados.Telefone" type="tel" autocomplete="tel" />
+            </label>
+            <ValidationMessage For="() => dados.Telefone" />
+            <label>E-mail
+                <InputText @bind-Value="dados.Email" type="email" autocomplete="email" />
+            </label>
+            <ValidationMessage For="() => dados.Email" />
+            <label>Senha, com 8 caracteres ou mais e um número
+                <InputText @bind-Value="dados.Senha" type="password" autocomplete="new-password" />
+            </label>
+            <ValidationMessage For="() => dados.Senha" />
+            @if (erro is not null)
+            {
+                <p class="erro" role="alert">@erro</p>
+            }
+            <button class="botao principal" type="submit" disabled="@enviando">@(enviando ? "Criando..." : "Criar conta")</button>
+        </EditForm>
+        <p class="troca">Já tem conta? <a href="entrar">Entrar</a></p>
+    </section>
+</main>
+
+@code {
+    private readonly RegistroDto dados = new();
+    private string? erro;
+    private bool enviando;
+
+    private async Task Enviar()
+    {
+        enviando = true;
+        erro = await Sessao.CadastrarAsync(dados);
+        enviando = false;
+        if (erro is null) Nav.NavigateTo("");
+    }
+}

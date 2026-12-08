@@ -1,0 +1,130 @@
+@page "/painel"
+@implements IAsyncDisposable
+@inject HttpClient Http
+@inject Sessao Sessao
+@inject NavigationManager Nav
+
+<PageTitle>Painel | Navalha &amp; Cia</PageTitle>
+
+<main class="largo painel-pagina">
+    <h1>Painel de hoje</h1>
+    @if (erro is not null)
+    {
+        <p class="erro" role="alert">@erro</p>
+    }
+    @if (p is null)
+    {
+        <p>Carregando...</p>
+    }
+    else
+    {
+        <div class="painel">
+            <section class="bloco cadeira">
+                <p>Na cadeira agora</p>
+                <strong>@(p.NaCadeira?.Cliente ?? "Cadeira livre")</strong>
+                <p>
+                    @if (p.NaCadeira is { } c)
+                    {
+                        @($"{c.Servico}, {c.Preco.ToString("C", Formato.Brasil)}")
+                    }
+                    else
+                    {
+                        @(p.Fila.Count > 0 ? "Chame o próximo da fila." : "Ninguém esperando.")
+                    }
+                </p>
+                <button class="botao principal" disabled="@(ocupado || (p.NaCadeira is null && p.Fila.Count == 0))" @onclick="Chamar">
+                    @(p.Fila.Count > 0 ? $"Chamar {p.Fila[0].Cliente}" : "Concluir atendimento")
+                </button>
+            </section>
+
+            <section class="bloco">
+                <p>Faturado hoje</p>
+                <span class="total">@p.Faturado.ToString("C", Formato.Brasil)</span>
+                <p>Ainda a receber: <b>@p.AReceber.ToString("C", Formato.Brasil)</b></p>
+                <dl>
+                    <div><dt>Atendidos</dt><dd>@p.Atendidos</dd></div>
+                    <div><dt>Na fila</dt><dd>@p.Fila.Count</dd></div>
+                    <div><dt>Cancelados e faltas</dt><dd>@p.CanceladosEFaltas</dd></div>
+                </dl>
+            </section>
+
+            <section class="bloco inteiro">
+                <h2>Próximos</h2>
+                @if (p.Fila.Count == 0)
+                {
+                    <p>A fila está vazia.</p>
+                }
+                @for (var i = 0; i < p.Fila.Count; i++)
+                {
+                    var a = p.Fila[i];
+                    <div class="item">
+                        <span class="pos">@(i + 1)º</span>
+                        <div><b>@a.Cliente</b><span>@a.Horario.ToString("HH:mm"), @a.Servico</span></div>
+                        <button class="botao" disabled="@ocupado" @onclick="() => Falta(a.Id)">Marcar falta</button>
+                    </div>
+                }
+            </section>
+
+            <section class="bloco inteiro">
+                <h2>Agenda de hoje</h2>
+                @if (p.Agenda.Count == 0)
+                {
+                    <p>Nenhum horário marcado para hoje.</p>
+                }
+                @foreach (var a in p.Agenda)
+                {
+                    <div class="item">
+                        <span class="pos">@a.Horario.ToString("HH:mm")</span>
+                        <div><b>@a.Cliente</b><span>@a.Servico</span></div>
+                        <span class="tag @a.Status">@Formato.Status(a.Status)</span>
+                    </div>
+                }
+            </section>
+        </div>
+    }
+</main>
+
+@code {
+    private PainelDto? p;
+    private string? erro;
+    private bool ocupado;
+    private Microsoft.AspNetCore.SignalR.Client.HubConnection? conexao;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Sessao.CarregarAsync();
+        // A proteção de verdade é na API; aqui só evitamos mostrar uma tela vazia.
+        if (!Sessao.Admin)
+        {
+            Nav.NavigateTo("entrar");
+            return;
+        }
+        await Atualizar();
+        conexao = await AoVivo.OuvirFilaAsync(Nav, Atualizar);
+    }
+
+    private async Task Atualizar()
+    {
+        p = await Http.GetFromJsonAsync<PainelDto>("api/admin/painel");
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private Task Chamar() => Enviar($"api/admin/fila/chamar-proximo?naCadeira={p!.NaCadeira?.Id}");
+
+    private Task Falta(int id) => Enviar($"api/admin/agendamentos/{id}/falta");
+
+    private async Task Enviar(string url)
+    {
+        ocupado = true;
+        var resposta = await Http.PostAsync(url, null);
+        erro = resposta.IsSuccessStatusCode ? null
+            : (await resposta.Content.ReadFromJsonAsync<Formato.Problema>())?.Title ?? "Não foi possível concluir.";
+        await Atualizar();
+        ocupado = false;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (conexao is not null) await conexao.DisposeAsync();
+    }
+}

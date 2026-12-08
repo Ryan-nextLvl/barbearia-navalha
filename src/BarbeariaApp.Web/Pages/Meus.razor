@@ -1,0 +1,68 @@
+@page "/meus"
+@inject HttpClient Http
+@inject Sessao Sessao
+@inject NavigationManager Nav
+
+<PageTitle>Meus horários | Navalha &amp; Cia</PageTitle>
+
+<main class="coluna">
+    <h1>Meus horários</h1>
+    @if (erro is not null)
+    {
+        <p class="erro" role="alert">@erro</p>
+    }
+    @if (lista is null)
+    {
+        <p>Carregando...</p>
+    }
+    else if (lista.Count == 0)
+    {
+        <p>Nenhum horário marcado ainda.</p>
+        <a class="botao principal" href="">Ver serviços</a>
+    }
+    else
+    {
+        <ul class="lista">
+            @foreach (var a in lista)
+            {
+                <li>
+                    <div>
+                        <b>@a.Servico</b>
+                        <span>@Formato.Dia(DateOnly.FromDateTime(a.Inicio)) às @a.Inicio.ToString("HH:mm"), @a.Preco.ToString("C", Formato.Brasil)</span>
+                        <span class="tag @a.Status">@Formato.Status(a.Status)</span>
+                    </div>
+                    @if (a.PodeCancelar)
+                    {
+                        <button class="botao discreto" @onclick="() => Cancelar(a.Id)">Cancelar</button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</main>
+
+@code {
+    private List<AgendamentoDto>? lista;
+    private string? erro;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Sessao.CarregarAsync();
+        if (Sessao.Usuario is null)
+        {
+            Nav.NavigateTo("entrar");
+            return;
+        }
+        await Carregar();
+    }
+
+    private async Task Carregar() => lista = await Http.GetFromJsonAsync<List<AgendamentoDto>>("api/agendamentos/meus");
+
+    private async Task Cancelar(int id)
+    {
+        var resposta = await Http.DeleteAsync($"api/agendamentos/{id}");
+        erro = resposta.IsSuccessStatusCode ? null
+            : (await resposta.Content.ReadFromJsonAsync<Formato.Problema>())?.Title ?? "Não foi possível cancelar.";
+        await Carregar();
+    }
+}

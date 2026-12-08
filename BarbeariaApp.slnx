@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BarbeariaApp.Api/BarbeariaApp.Api.csproj" />
+    <Project Path="src/BarbeariaApp.Application/BarbeariaApp.Application.csproj" />
+    <Project Path="src/BarbeariaApp.Domain/BarbeariaApp.Domain.csproj" />
+    <Project Path="src/BarbeariaApp.Infrastructure/BarbeariaApp.Infrastructure.csproj" />
+    <Project Path="src/BarbeariaApp.Web/BarbeariaApp.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BarbeariaApp.Tests/BarbeariaApp.Tests.csproj" />
+  </Folder>
+</Solution>

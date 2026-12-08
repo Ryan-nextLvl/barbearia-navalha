@@ -1,0 +1,52 @@
+@page "/"
+@inject HttpClient Http
+
+<PageTitle>Navalha &amp; Cia</PageTitle>
+
+<section class="capa">
+    <div>
+        <h1>Sua cadeira, sem chute</h1>
+        <p>Escolha o serviço, veja os horários livres e marque pelo celular.</p>
+    </div>
+</section>
+
+<main class="largo">
+    <h2>Serviços</h2>
+    @if (erro)
+    {
+        <p class="erro" role="alert">Não foi possível carregar os serviços. Recarregue a página.</p>
+    }
+    else if (servicos is null)
+    {
+        <p>Carregando...</p>
+    }
+    else
+    {
+        <div class="grade">
+            @foreach (var s in servicos)
+            {
+                <article class="card">
+                    <img src="img/@s.Foto" alt="" />
+                    <div>
+                        <b>@s.Nome</b>
+                        <span class="preco">@s.Preco.ToString("C", Formato.Brasil)</span>
+                        <small>@s.DuracaoMinutos minutos</small>
+                        <a class="botao principal" href="agendar/@s.Id">Agendar</a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+    <footer>Nome, endereço e preços são de demonstração. Fotos da Unsplash (abertura: Wylkon Cardoso) e do Pexels (degradê: Wallace Castro).</footer>
+</main>
+
+@code {
+    private IReadOnlyList<ServicoDto>? servicos;
+    private bool erro;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { servicos = await Http.GetFromJsonAsync<List<ServicoDto>>("api/servicos"); }
+        catch (HttpRequestException) { erro = true; }
+    }
+}

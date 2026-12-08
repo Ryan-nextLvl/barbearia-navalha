@@ -1,0 +1,130 @@
+@page "/agendar/{Id:int}"
+@inject HttpClient Http
+@inject Sessao Sessao
+@inject NavigationManager Nav
+
+<PageTitle>Agendar | Navalha &amp; Cia</PageTitle>
+
+<main class="coluna">
+    @if (servico is null)
+    {
+        <h1>@(carregado ? "Serviço não encontrado" : "Carregando...")</h1>
+        <p><a href="">Ver serviços</a></p>
+    }
+    else
+    {
+        <div class="resumo">
+            <img src="img/@servico.Foto" alt="" />
+            <div>
+                <h1>@servico.Nome</h1>
+                <p>@servico.DuracaoMinutos min, @servico.Preco.ToString("C", Formato.Brasil)</p>
+            </div>
+        </div>
+
+        <h2>Que dia</h2>
+        <div class="opcoes">
+            @foreach (var d in dias)
+            {
+                <button aria-pressed="@(d == dia ? "true" : "false")" @onclick="() => EscolherDia(d)">@Formato.Dia(d)</button>
+            }
+        </div>
+
+        <h2>Que horas</h2>
+        @if (dia is null)
+        {
+            <p>Escolha o dia para ver os horários.</p>
+        }
+        else if (livres is null)
+        {
+            <p>Carregando horários...</p>
+        }
+        else if (livres.Count == 0)
+        {
+            <p>Sem horário livre nesse dia. Domingo e segunda a barbearia fecha.</p>
+        }
+        else
+        {
+            <div class="opcoes">
+                @foreach (var h in livres)
+                {
+                    <button aria-pressed="@(h == hora ? "true" : "false")" @onclick="() => hora = h">@h.ToString("HH:mm")</button>
+                }
+            </div>
+        }
+
+        @if (erro is not null)
+        {
+            <p class="erro" role="alert">@erro</p>
+        }
+
+        @if (Sessao.Usuario is null)
+        {
+            <a class="botao principal" href="entrar">Entre para confirmar</a>
+        }
+        else
+        {
+            <button class="botao principal" disabled="@(hora is null || enviando)" @onclick="Confirmar">
+                @(hora is { } escolhida ? $"Confirmar {Formato.Dia(DateOnly.FromDateTime(escolhida))} às {escolhida:HH:mm}" : "Escolha o dia e a hora")
+            </button>
+        }
+    }
+</main>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private readonly List<DateOnly> dias = Enumerable.Range(0, 7).Select(i => DateOnly.FromDateTime(DateTime.Today.AddDays(i))).ToList();
+    private ServicoDto? servico;
+    private bool carregado, enviando;
+    private DateOnly? dia;
+    private DateTime? hora;
+    private List<DateTime>? livres;
+    private string? erro;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Sessao.CarregarAsync();
+        var todos = await Http.GetFromJsonAsync<List<ServicoDto>>("api/servicos");
+        servico = todos?.FirstOrDefault(s => s.Id == Id);
+        carregado = true;
+    }
+
+    private async Task EscolherDia(DateOnly d)
+    {
+        dia = d;
+        hora = null;
+        erro = null;
+        await CarregarHorarios();
+    }
+
+    private async Task CarregarHorarios()
+    {
+        var pedido = dia!.Value;
+        livres = null;
+        var resposta = await Http.GetFromJsonAsync<List<DateTime>>($"api/horarios-livres?servicoId={Id}&data={pedido:yyyy-MM-dd}");
+        if (dia == pedido) livres = resposta;
+    }
+
+    private async Task Confirmar()
+    {
+        enviando = true;
+        var resposta = await Http.PostAsJsonAsync("api/agendamentos", new NovoAgendamentoDto { ServicoId = Id, Inicio = hora!.Value });
+        enviando = false;
+
+        if (resposta.IsSuccessStatusCode)
+        {
+            Nav.NavigateTo("meus");
+            return;
+        }
+        if (resposta.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            await Sessao.SairAsync();
+            Nav.NavigateTo("entrar");
+            return;
+        }
+
+        erro = (await resposta.Content.ReadFromJsonAsync<Formato.Problema>())?.Title ?? "Não foi possível agendar.";
+        hora = null;
+        await CarregarHorarios();
+    }
+}

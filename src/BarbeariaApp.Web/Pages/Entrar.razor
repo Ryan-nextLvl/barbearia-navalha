@@ -1,0 +1,43 @@
+@page "/entrar"
+@inject Sessao Sessao
+@inject NavigationManager Nav
+
+<PageTitle>Entrar | Navalha &amp; Cia</PageTitle>
+
+<main class="tela">
+    <div class="foto"></div>
+    <section class="quadro">
+        <h1>Entrar</h1>
+        <EditForm Model="dados" OnValidSubmit="Enviar" FormName="entrar" novalidate>
+            <DataAnnotationsValidator />
+            <label>E-mail
+                <InputText @bind-Value="dados.Email" type="email" autocomplete="username" />
+            </label>
+            <ValidationMessage For="() => dados.Email" />
+            <label>Senha
+                <InputText @bind-Value="dados.Senha" type="password" autocomplete="current-password" />
+            </label>
+            <ValidationMessage For="() => dados.Senha" />
+            @if (erro is not null)
+            {
+                <p class="erro" role="alert">@erro</p>
+            }
+            <button class="botao principal" type="submit" disabled="@enviando">@(enviando ? "Entrando..." : "Entrar")</button>
+        </EditForm>
+        <p class="troca">Ainda não tem conta? <a href="cadastro">Criar conta</a></p>
+    </section>
+</main>
+
+@code {
+    private readonly LoginDto dados = new();
+    private string? erro;
+    private bool enviando;
+
+    private async Task Enviar()
+    {
+        enviando = true;
+        erro = await Sessao.EntrarAsync(dados);
+        enviando = false;
+        if (erro is null) Nav.NavigateTo(Sessao.Admin ? "painel" : "");
+    }
+}

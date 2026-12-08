@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+*.user
+.claude/
+appsettings.*.local.json
+*.db
