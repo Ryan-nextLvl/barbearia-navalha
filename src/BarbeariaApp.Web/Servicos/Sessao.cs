@@ -10,17 +10,17 @@ namespace BarbeariaApp.Web.Servicos;
 public class Sessao(HttpClient http, IJSRuntime js)
 {
     private const string Chave = "navalha.token";
-    private bool _carregada;
+    private Task? _carregando;
 
     public UsuarioAtual? Usuario { get; private set; }
     public bool Admin => Usuario?.Papeis.Contains("Admin") == true;
     public event Action? Mudou;
 
-    public async Task CarregarAsync()
-    {
-        if (_carregada) return;
-        _carregada = true;
+    /// <summary>Lê o login guardado uma vez só; quem chamar enquanto isso espera o mesmo resultado.</summary>
+    public Task CarregarAsync() => _carregando ??= LerLoginGuardadoAsync();
 
+    private async Task LerLoginGuardadoAsync()
+    {
         var token = await js.InvokeAsync<string?>("localStorage.getItem", Chave);
         if (token is null) return;
 

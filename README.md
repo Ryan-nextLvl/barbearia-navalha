@@ -1,6 +1,25 @@
 # Navalha & Cia
 
-Agendamento e fila para barbearia em C# / .NET 10. O plano completo está em [ROADMAP.md](ROADMAP.md) e as telas em `prototipo/`.
+Agendamento e fila ao vivo para barbearia em C# / .NET 10: o cliente marca o horário e acompanha a vez pelo celular, e o barbeiro chama o próximo pelo painel. O plano completo está em [ROADMAP.md](ROADMAP.md).
+
+![Tela inicial com os serviços](docs/telas/inicio.webp)
+
+<table>
+  <tr>
+    <td><img src="docs/telas/entrar.webp" alt="Entrar com e-mail ou com o Google" width="260"></td>
+    <td><img src="docs/telas/agendar.webp" alt="Escolha do dia e do horário" width="260"></td>
+    <td><img src="docs/telas/fila.webp" alt="Ficha da fila ao vivo" width="260"></td>
+  </tr>
+  <tr>
+    <td align="center">Entrar com e-mail ou Google</td>
+    <td align="center">Só aparecem horários livres</td>
+    <td align="center">A ficha atualiza sozinha</td>
+  </tr>
+</table>
+
+![Painel do administrador com a cadeira, o caixa e a agenda do dia](docs/telas/painel.webp)
+
+Os nomes e horários das capturas são dados de demonstração.
 
 ## O que já funciona
 
