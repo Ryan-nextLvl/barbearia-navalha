@@ -44,10 +44,11 @@
         }
         else
         {
-            <div class="opcoes">
-                @foreach (var h in livres)
+            <div class="opcoes horas" @key="dia">
+                @for (var i = 0; i < livres.Count; i++)
                 {
-                    <button aria-pressed="@(h == hora ? "true" : "false")" @onclick="() => hora = h">@h.ToString("HH:mm")</button>
+                    var h = livres[i];
+                    <button style="--i:@i" aria-pressed="@(h == hora ? "true" : "false")" @onclick="() => hora = h">@h.ToString("HH:mm")</button>
                 }
             </div>
         }

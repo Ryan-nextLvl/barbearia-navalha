@@ -6,13 +6,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Navalha &amp; Cia</title>
     <base href="/" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" />
     <link rel="stylesheet" href="css/app.css" />
+    <script src="js/inicio.js"></script>
+    <script src="js/movimento.js" defer></script>
 </head>
 
 <body>
+    <div class="abertura" data-abertura>
+        <div class="abertura-palco" aria-hidden="true">
+            <span class="abertura-poste"></span>
+            <span class="abertura-faixa"></span>
+            <span class="abertura-nome"><span>Navalha &amp; Cia</span></span>
+        </div>
+        <button class="abertura-pular" type="button">Pular</button>
+    </div>
+
     <div id="app">
-        <p class="carregando">Carregando...</p>
+        <div class="carregando" role="status">
+            <span class="mini-poste" aria-hidden="true"></span>
+            <span>Carregando...</span>
+        </div>
     </div>
 
     <div id="blazor-error-ui">

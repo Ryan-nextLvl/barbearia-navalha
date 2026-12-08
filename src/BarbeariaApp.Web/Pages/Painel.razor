@@ -1,4 +1,5 @@
 @page "/painel"
+@using System.Globalization
 @implements IAsyncDisposable
 @inject HttpClient Http
 @inject Sessao Sessao
@@ -21,7 +22,7 @@
         <div class="painel">
             <section class="bloco cadeira">
                 <p>Na cadeira agora</p>
-                <strong>@(p.NaCadeira?.Cliente ?? "Cadeira livre")</strong>
+                <strong class="nome-cadeira" @key="p.NaCadeira?.Id">@(p.NaCadeira?.Cliente ?? "Cadeira livre")</strong>
                 <p>
                     @if (p.NaCadeira is { } c)
                     {
@@ -39,12 +40,12 @@
 
             <section class="bloco">
                 <p>Faturado hoje</p>
-                <span class="total">@p.Faturado.ToString("C", Formato.Brasil)</span>
+                <span class="total" data-contar="@p.Faturado.ToString(CultureInfo.InvariantCulture)" data-formato="moeda">@p.Faturado.ToString("C", Formato.Brasil)</span>
                 <p>Ainda a receber: <b>@p.AReceber.ToString("C", Formato.Brasil)</b></p>
                 <dl>
-                    <div><dt>Atendidos</dt><dd>@p.Atendidos</dd></div>
-                    <div><dt>Na fila</dt><dd>@p.Fila.Count</dd></div>
-                    <div><dt>Cancelados e faltas</dt><dd>@p.CanceladosEFaltas</dd></div>
+                    <div><dt>Atendidos</dt><dd data-contar="@p.Atendidos">@p.Atendidos</dd></div>
+                    <div><dt>Na fila</dt><dd data-contar="@p.Fila.Count">@p.Fila.Count</dd></div>
+                    <div><dt>Cancelados e faltas</dt><dd data-contar="@p.CanceladosEFaltas">@p.CanceladosEFaltas</dd></div>
                 </dl>
             </section>
 

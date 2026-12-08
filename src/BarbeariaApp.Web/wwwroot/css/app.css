@@ -4,7 +4,7 @@ body{background:var(--noite);color:#fff;font:16px/1.5 Barlow,'Segoe UI',system-u
 a{color:#fff}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:#0a0f13}
 .marca{font:700 28px var(--titulo);text-decoration:none}
-.poste{height:6px;background:repeating-linear-gradient(-45deg,var(--marca) 0 14px,#fff 14px 28px,var(--azul) 28px 42px,#fff 42px 56px)}
+.poste{height:6px;background:var(--listras)}
 .tela{display:grid;grid-template-rows:200px auto}
 .foto{background:url(../img/abertura.jpg) 35% 55%/cover}
 .quadro{width:100%;max-width:440px;margin:0 auto;padding:28px 20px 48px}
@@ -22,7 +22,6 @@ input.invalid{border-color:#ff8a92}
 .principal:disabled{opacity:.5}
 .discreto{background:#1f2a33}
 .troca{margin-top:18px;color:var(--fraco)}
-.carregando{padding:48px 20px;text-align:center}
 #blazor-error-ui{display:none;position:fixed;bottom:0;left:0;right:0;padding:14px 16px;background:var(--marca)}
 #blazor-error-ui .dismiss{float:right;cursor:pointer}
 @media(min-width:900px){
@@ -33,7 +32,7 @@ nav{display:flex;justify-content:center;gap:6px;padding:0 12px 10px;background:#
 nav a{padding:8px 18px;border-radius:6px;font-weight:600;text-decoration:none;color:var(--fraco)}
 nav a.active{background:#fff;color:var(--noite)}
 h2{font:700 30px/1 var(--titulo);margin:30px 0 14px}
-.capa{display:flex;align-items:flex-end;min-height:380px;background:linear-gradient(0deg,#0a0f13f5 10%,#0a0f1326 75%),url(../img/abertura.jpg) 35% 55%/cover}
+.capa{display:flex;align-items:flex-end;min-height:380px}
 .capa>div{width:100%;max-width:1120px;margin:0 auto;padding:24px 18px}
 .capa p{max-width:34ch;font-size:19px}
 .largo{max-width:1120px;margin:0 auto;padding:0 16px 24px}
@@ -94,3 +93,82 @@ footer{margin-top:28px;color:var(--fraco);font-size:13px}
 @media(min-width:900px){.painel{grid-template-columns:1.25fr 1fr}.inteiro{grid-column:1/-1}}
 .ou{margin:18px 0 12px;text-align:center;color:var(--fraco)}
 .google{display:flex;justify-content:center;min-height:44px}
+
+/* ---------- Superfícies do navegador ---------- */
+:root{--listras:linear-gradient(-45deg,var(--marca) 0 12.5%,#fff 0 25%,var(--azul) 0 37.5%,#fff 0 50%,var(--marca) 0 62.5%,#fff 0 75%,var(--azul) 0 87.5%,#fff 0) 0 0/80px 80px;--assenta:cubic-bezier(.16,1,.3,1)}
+::selection{background:var(--marca);color:#fff}
+html{accent-color:var(--marca);caret-color:var(--marca);scrollbar-color:#34444f var(--noite)}
+
+/* ---------- Carregando: um poste pequeno girando enquanto o Blazor baixa ---------- */
+.carregando{display:flex;flex-direction:column;align-items:center;gap:16px;padding:72px 20px;color:var(--fraco)}
+.mini-poste{width:14px;height:56px;border-radius:7px;background:var(--listras)}
+html.motion .mini-poste{animation:listras-sobem .7s linear infinite}
+
+/* ---------- Abertura: o poste gira, deita e vira a faixa do cabeçalho ---------- */
+.abertura{display:none}
+html.intro .abertura{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0a0f13;cursor:pointer}
+html.intro body{overflow:hidden}
+.abertura-palco{position:relative;width:min(88vw,620px);height:360px}
+.abertura-poste,.abertura-faixa,.abertura-nome{position:absolute;left:50%;top:50%}
+.abertura-poste{width:34px;height:260px;margin:-130px 0 0 -17px;border-radius:17px;background:var(--listras);overflow:hidden;
+  animation:listras-sobem .55s linear infinite,poste-vida 1.45s var(--assenta) both}
+/* sombreado de cilindro, para o poste ter volume */
+.abertura-poste::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0009,#0000 35%,#fff3 55%,#0000 70%,#0008)}
+.abertura-faixa{width:100%;height:8px;margin:-4px 0 0 -50%;background:var(--listras);clip-path:inset(0 50% 0 50%);
+  animation:faixa-abre .55s 1s var(--assenta) forwards,faixa-corre 9s linear infinite}
+.abertura-nome{width:100%;margin:22px 0 0 -50%;overflow:hidden;padding-bottom:.08em;text-align:center;font:700 clamp(44px,11vw,76px)/1 var(--titulo);letter-spacing:-.01em}
+.abertura-nome>span{display:inline-block;transform:translateY(110%);animation:sobe-mascara .7s 1.2s var(--assenta) forwards}
+.abertura-pular{position:absolute;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:#1f2a33;color:#fff;font:600 16px Barlow,'Segoe UI',sans-serif;cursor:pointer}
+.abertura.sai{animation:abertura-sai .45s cubic-bezier(.7,0,.84,0) forwards;pointer-events:none}
+@keyframes listras-sobem{to{background-position:0 -80px}}
+@keyframes faixa-corre{to{background-position:800px 0}}
+@keyframes poste-vida{0%{transform:scaleY(0)}35%{transform:scaleY(1)}62%{transform:rotate(0) scale(1);opacity:1}100%{transform:rotate(90deg) scale(.2);opacity:0}}
+@keyframes faixa-abre{to{clip-path:inset(0)}}
+@keyframes sobe-mascara{to{transform:none}}
+@keyframes abertura-sai{to{clip-path:inset(0 0 100% 0)}}
+
+/* ---------- Rodapé ---------- */
+footer.rodape{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:0;padding:28px 16px 36px}
+.link-rodape{min-height:44px;padding:8px 4px;border:0;background:none;color:var(--fraco);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.link-rodape:hover{color:#fff}
+html.motion .so-calm,html.calm .so-motion{display:none}
+
+/* ---------- Estados que valem com ou sem movimento ---------- */
+.ficha{transition:background-color .4s,color .4s}
+.numero-janela{display:block;overflow:hidden;padding-bottom:.04em}
+.numero{display:inline-block}
+.visto-svg{width:.62em;height:.62em;vertical-align:-.04em;fill:none;stroke:currentColor;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+.palavra{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
+.palavra>span{display:inline-block}
+.capa{position:relative;overflow:hidden;isolation:isolate}
+.capa::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0a0f13f5 10%,#0a0f1326 75%),url(../img/abertura.jpg) 35% 55%/cover}
+
+/* ---------- Movimento (só com html.motion; sem o script, nada fica escondido) ---------- */
+html.motion .poste{animation:faixa-corre 24s linear infinite}
+html.motion.vivo .pagina{animation:pagina-entra .36s var(--assenta) both}
+html.motion.vivo .capa::before{animation:foto-assenta 1.4s var(--assenta) both}
+html.motion.vivo .palavra>span{animation:sobe-de-baixo .75s calc(.15s + var(--i,0) * 70ms) var(--assenta) both}
+html.intro .pagina,html.intro .pagina *,html.intro .pagina::before,html.intro .capa::before{animation-play-state:paused}
+
+html.motion.vivo [data-entra]{transition:opacity .6s var(--assenta),transform .6s var(--assenta);transition-delay:calc(var(--ordem,0) * 70ms)}
+html.motion.vivo [data-entra]:not([data-visto]){opacity:0;transform:translateY(24px)}
+html.motion.vivo .card[data-entra] img{transition:clip-path .9s var(--assenta) calc(var(--ordem,0) * 70ms + 80ms),transform 1.2s var(--assenta) calc(var(--ordem,0) * 70ms + 80ms)}
+html.motion.vivo .card[data-entra]:not([data-visto]) img{clip-path:inset(0 0 100% 0);transform:scale(1.12)}
+
+html.motion.vivo .horas button{animation:surge .4s calc(min(var(--i,0), 12) * 25ms) var(--assenta) both}
+html.motion.vivo .opcoes button[aria-pressed=true]{animation:assenta-escolha .32s var(--assenta)}
+html.motion .botao,html.motion .opcoes button{transition:transform .12s ease-out,background-color .2s,color .2s}
+html.motion .botao:active:not(:disabled),html.motion .opcoes button:active{transform:scale(.97)}
+
+html.motion.vivo .numero{animation:contador-gira .6s var(--assenta) both}
+html.motion.vivo .visto-svg path{stroke-dasharray:64;stroke-dashoffset:64;animation:traca .55s .2s var(--assenta) forwards}
+html.motion.vivo .nome-cadeira{animation:sobe-de-baixo .5s var(--assenta) both}
+
+@keyframes pagina-entra{from{opacity:0;transform:translateY(10px)}}
+@keyframes foto-assenta{from{transform:scale(1.12)}}
+@keyframes sobe-de-baixo{from{transform:translateY(105%)}}
+@keyframes surge{from{opacity:0;transform:translateY(8px) scale(.96)}}
+@keyframes assenta-escolha{from{transform:scale(.9)}}
+@keyframes contador-gira{from{transform:translateY(72%);opacity:0;filter:blur(6px)}}
+@keyframes traca{to{stroke-dashoffset:0}}
+

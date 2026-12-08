@@ -27,7 +27,13 @@
     }
 </nav>
 <div class="poste"></div>
-@Body
+<div class="pagina" @key="Caminho">@Body</div>
+<footer class="rodape">
+    <button type="button" class="link-rodape" data-movimento>
+        <span class="so-calm">Ligar movimento</span><span class="so-motion">Desligar movimento</span>
+    </button>
+    <button type="button" class="link-rodape" data-rever-abertura>Rever abertura</button>
+</footer>
 
 @code {
     protected override async Task OnInitializedAsync()
@@ -37,6 +43,9 @@
     }
 
     private void Atualizar() => StateHasChanged();
+
+    // Cada página nova é um bloco novo, e a troca anima. Parâmetros da URL não contam.
+    private string Caminho => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
 
     private async Task Sair()
     {

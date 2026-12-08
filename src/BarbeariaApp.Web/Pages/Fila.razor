@@ -14,7 +14,16 @@
     else if (fila.Minha is { } minha)
     {
         <div class="ficha @(minha.Posicao <= 1 ? "vez" : "")" role="status">
-            <span class="numero">@(minha.Posicao == 0 ? "✓" : $"{minha.Posicao}º")</span>
+            <span class="numero-janela">
+                @if (minha.Posicao == 0)
+                {
+                    <span class="numero" @key="0"><svg class="visto-svg" viewBox="0 0 64 64" role="img" aria-label="Na cadeira"><path d="M14 34 27 47 51 19" /></svg></span>
+                }
+                else
+                {
+                    <span class="numero" @key="minha.Posicao">@($"{minha.Posicao}º")</span>
+                }
+            </span>
             <b>@Mensagem(minha)</b>
             <span>@minha.Servico, marcado para @minha.Horario.ToString("HH:mm")</span>
         </div>

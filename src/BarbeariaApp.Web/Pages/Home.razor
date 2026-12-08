@@ -5,7 +5,10 @@
 
 <section class="capa">
     <div>
-        <h1>Sua cadeira, sem chute</h1>
+        <h1>@for (var i = 0; i < Titulo.Length; i++)
+            {
+                <span class="palavra"><span style="--i:@i">@Titulo[i]</span></span>@(i < Titulo.Length - 1 ? " " : "")
+            }</h1>
         <p>Escolha o serviço, veja os horários livres e marque pelo celular.</p>
     </div>
 </section>
@@ -25,7 +28,7 @@
         <div class="grade">
             @foreach (var s in servicos)
             {
-                <article class="card">
+                <article class="card" data-entra>
                     <img src="img/@s.Foto" alt="" />
                     <div>
                         <b>@s.Nome</b>
@@ -41,6 +44,7 @@
 </main>
 
 @code {
+    private static readonly string[] Titulo = "Sua cadeira, sem chute".Split(' ');
     private IReadOnlyList<ServicoDto>? servicos;
     private bool erro;
 

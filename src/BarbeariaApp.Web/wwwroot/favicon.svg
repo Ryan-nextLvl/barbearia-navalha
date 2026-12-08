@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <clipPath id="poste"><rect x="10" y="3" width="12" height="26" rx="6"/></clipPath>
+    <pattern id="listras" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="2" height="8" fill="#c01f2f"/><rect x="2" width="2" height="8" fill="#fff"/>
+      <rect x="4" width="2" height="8" fill="#1f4e8c"/><rect x="6" width="2" height="8" fill="#fff"/>
+    </pattern>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#0f161c"/>
+  <rect x="10" y="3" width="12" height="26" fill="url(#listras)" clip-path="url(#poste)"/>
+</svg>

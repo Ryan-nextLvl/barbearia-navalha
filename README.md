@@ -21,6 +21,12 @@ Agendamento e fila ao vivo para barbearia em C# / .NET 10: o cliente marca o hor
 
 Os nomes e horários das capturas são dados de demonstração.
 
+<img src="docs/telas/abertura.webp" alt="Abertura: o poste de barbeiro gira, deita e vira a faixa do cabeçalho" width="260" align="right">
+
+**Movimento.** Na primeira visita da sessão, um poste de barbeiro gira, deita e vira a faixa do cabeçalho enquanto o sistema carrega. A ficha da fila gira como um contador quando a posição muda, e os números do painel sobem até o valor. Tudo segue a preferência de movimento reduzido do sistema; o rodapé tem o botão "Ligar movimento" e o link "Rever abertura". Sem JavaScript, nada fica escondido.
+
+<br clear="right">
+
 ## O que já funciona
 
 | Rota | Quem acessa | O que faz |
